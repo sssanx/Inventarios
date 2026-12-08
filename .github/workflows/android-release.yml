@@ -1,6 +1,5 @@
 
-name: Inventarios Android AAB
-
+name: Inventarios Android APK y AAB
 on:
   workflow_dispatch:
   push:
@@ -72,8 +71,7 @@ jobs:
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
 
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon
-
+          ./gradlew assembleRelease bundleRelease --no-daemon
       - name: Verificar AAB
         run: |
           AAB="android/app/build/outputs/bundle/release/app-release.aab"
@@ -87,5 +85,20 @@ jobs:
         with:
           name: Inventarios-AAB-Firmado
           path: frontend/android/app/build/outputs/bundle/release/app-release.aab
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Verificar APK firmado
+        run: |
+          APK="android/app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
+          sha256sum "$APK"
+
+      - name: Guardar APK firmado
+        uses: actions/upload-artifact@v7
+        with:
+          name: Inventarios-APK-Produccion
+          path: frontend/android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
           if-no-files-found: error
